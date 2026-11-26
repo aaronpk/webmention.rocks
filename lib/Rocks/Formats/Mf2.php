@@ -28,7 +28,7 @@ class Mf2 {
       if(in_array('h-entry', $item['type']) || in_array('h-cite', $item['type'])) {
         if(array_key_exists('url', $item['properties'])) {
           $urls = $item['properties']['url'];
-          $urls = array_map('self::normalize_url', $urls);
+          $urls = array_map([self::class, 'normalize_url'], $urls);
           if(in_array($url, $urls)) {
             return self::parseAsHEntry($mf2, $item, $http);
           }
@@ -55,7 +55,7 @@ class Mf2 {
         and array_key_exists('url', $item['properties'])
       ) {
         $urls = $item['properties']['url'];
-        $urls = array_map('self::normalize_url', $urls);
+        $urls = array_map([self::class, 'normalize_url'], $urls);
         if(in_array($url, $urls)) {
           // TODO: check for children h-entrys (like tantek.com), or sibling h-entries (like aaronparecki.com)
           // and return the result as a feed instead
@@ -72,7 +72,7 @@ class Mf2 {
     // if($hentrys == 1) {
     //   if($lastSeenEntry) {
     //     $urls = $lastSeenEntry['properties']['url'];
-    //     $urls = array_map('self::normalize_url', $urls);
+    //     $urls = array_map([self::class, 'normalize_url'], $urls);
     //     if(count($urls) && !in_array($url, $urls)) {
     //       return self::parseAsHFeed($mf2, $http);
     //     }
@@ -174,7 +174,7 @@ class Mf2 {
       }
 
       // Trim ellipses from the name
-      $name = preg_replace('/ ?(\.\.\.|…)$/', '', $name);
+      $name = preg_replace('/ ?(\.\.\.|…)$/', '', $name ?? '');
 
       // Remove all whitespace when checking equality
       $nameCompare = preg_replace('/\s/','',trim($name));
@@ -535,6 +535,14 @@ class Mf2 {
       and isset($mf['properties']);
   }
 
+  // An <img> with an alt attribute is parsed as {"value": src, "alt": text}
+  private static function isImageWithAlt($value) {
+    return is_array($value)
+      and array_key_exists('alt', $value)
+      and array_key_exists('value', $value)
+      and is_string($value['value']);
+  }
+
   private static function isHCard($mf) {
     return is_array($mf)
       and !empty($mf['type'])
@@ -558,6 +566,8 @@ class Mf2 {
         return $value;
       } elseif(self::isMicroformat($value) && array_key_exists('value', $value)) {
         return $value['value'];
+      } elseif(self::isImageWithAlt($value)) {
+        return $value['value'];
       }
     }
     return $fallback;
@@ -570,7 +580,7 @@ class Mf2 {
     if($result['error'] || !$result['body']) {
       return null;
     }
-    return \mf2\Parse($result['body'], $url);
+    return \Mf2\parse(html_to_dom($result['body']), $url);
   }
 
   private static function normalize_url($url) {

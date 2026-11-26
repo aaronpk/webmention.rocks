@@ -117,6 +117,9 @@ stamp() { # stamp <test-key> <test-num> <id-prefix> <id-input>
 # The one-time endpoint a page advertises
 endpoint() { "${CURL[@]}" "$B$1" | grep -o "$2?key=[A-Za-z0-9]*" | head -1; }
 
+# state_raw <name> <status> <body>: the same, with exactly this body
+state_raw() { printf '%s\n%s' "$2" "$3" > "$OUT/state/$1"; }
+
 # state <name> <status> <html>: what the fixture serves at /state/<name>.html
 state() { printf '%s\n<!doctype html>\n<html><head><meta charset="utf-8"><title>State</title>%s</head><body>%s</body></html>\n' "$2" "${4:-}" "$3" > "$OUT/state/$1"; }
 
@@ -234,6 +237,12 @@ state gone 410 '<p>Gone</p>'
 wm wm-gone-2-deleted-410 $B/test/3/webmention "$F/state/gone.html?t=test/3" $B/test/3
 wm wm-gone-3-again $B/test/3/webmention "$F/state/gone.html?t=test/3" $B/test/3
 record get-test-3-after-delete $B/test/3
+state emptied 200 '<p><a href="{{TARGET}}">x</a> 👍 astral 𝒳</p>'
+wm wm-emptied-1-accepted $B/test/5/webmention "$F/state/emptied.html?t=test/5" $B/test/5
+state_raw emptied 410 ''
+wm wm-emptied-2-deleted-empty-410 $B/test/5/webmention "$F/state/emptied.html?t=test/5" $B/test/5
+state_raw emptied 200 ''
+wm wm-emptied-3-empty-200 $B/test/5/webmention "$F/state/emptied.html?t=test/5" $B/test/5
 state unlinked 200 '<p><a href="{{TARGET}}">x</a></p>'
 wm wm-unlinked-1-accepted $B/test/4/webmention "$F/state/unlinked.html?t=test/4" $B/test/4
 state unlinked 200 '<p>No link any more</p>'
@@ -324,12 +333,20 @@ wm del2-step1 "$B$(endpoint /delete/1 /delete/1/webmention)" "$S" $D
 state del2 200 '<p>Deleted, says the meta tag</p>' '<meta http-equiv="Status" content="410 Gone">'
 wm del2-step2-meta "$B$(endpoint /delete/1 /delete/1/webmention)" "$S" $D
 stamp delete 1 source "$S"
+S="$F/state/del3.html"
+state del3 200 '<div class="h-entry"><a class="u-in-reply-to" href="{{APP}}delete/1">the post</a><span class="e-content">👍</span></div>'
+wm del3-step1 "$B$(endpoint /delete/1 /delete/1/webmention)" "$S" $D
+state_raw del3 410 ''
+wm del3-step2-empty-410 "$B$(endpoint /delete/1 /delete/1/webmention)" "$S" $D
+stamp delete 1 source "$S"
 record del-page-two-passed $D
 wm del-test-9 "$B/delete/9/webmention?key=x" "$S" $B/delete/9
 
 grep -q 'completed step one' $R/del1-step1.txt; check "delete 1: first webmention starts the test" $?
 grep -q "passed the test" $R/del1-step2.txt; check "delete 1: passes when the source returns 410" $?
 grep -q "passed the test" $R/del2-step2-meta.txt; check "delete 1: passes with a meta http-equiv 410" $?
+grep -q "passed the test" $R/del3-step2-empty-410.txt; check "delete 1: passes when the 410 response has no body" $?
+grep -q '👍' $R/wm-test1-reacji.effects.txt; check "emoji in a response survive" $?
 
 # --- Receiver tests (need a login) ---------------------------------------------------
 $PHP "$ROOT/tests/seed-session.php" "$OUT/sessions" $SESSION "$F/me.html"

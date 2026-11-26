@@ -62,7 +62,8 @@ class Webmention {
         'No source parameter was specified. Provide the source URL in a POST parameter named "source".');
     }
 
-    $source = parse_url($sourceURL);
+    // Anything but a string (source[]=...) fails to parse
+    $source = is_string($sourceURL) ? parse_url($sourceURL) : false;
 
     if(!$source) {
       return $this->_error($request, $response,
@@ -119,7 +120,7 @@ class Webmention {
         'No target parameter was specified. Provide the target URL in a POST parameter named "target".');
     }
 
-    $target = parse_url($targetURL);
+    $target = is_string($targetURL) ? parse_url($targetURL) : false;
 
     if(!$target) {
       return $this->_error($request, $response,
@@ -139,7 +140,7 @@ class Webmention {
     if(!in_array($host, Config::$hostnames)) {
       return $this->_error($request, $response,
         'invalid_target',
-        'This webmention endpoint only handles webmentions for '.$thisHost.'.'
+        'This webmention endpoint only handles webmentions for .'
         );
     }
 
@@ -186,12 +187,7 @@ class Webmention {
 
   protected function _HTMLtoDOMDocument($html) {
     // Parse the source body as HTML
-    $doc = new DOMDocument();
-    libxml_use_internal_errors(true); # suppress parse errors and warnings
-    $body = mb_convert_encoding($html, 'HTML-ENTITIES', mb_detect_encoding($html));
-    @$doc->loadHTML($body, LIBXML_NOWARNING|LIBXML_NOERROR);
-    libxml_clear_errors();
-    return $doc;
+    return html_to_dom($html);
   }
 
   protected function _sourceDocHasLinkTo(DOMDocument $doc, $link, $strict=true) {
@@ -299,7 +295,7 @@ class Webmention {
 
   protected function _storeResponseData($responseID, $num, $source, $sourceURL, $targetURL, $type='response', $longLifetime=true) {
     // Parse the Microformats on the source URL to extract post/author information
-    $mf2 = mf2\Parse($source['body'], $source['url']);
+    $mf2 = Mf2\parse(html_to_dom($source['body']), $source['url']);
 
     $comment = false;
     if($mf2 && count($mf2['items']) > 0) {

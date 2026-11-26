@@ -84,7 +84,7 @@ class Controller {
 
     // Sort reacji by number descending
     uksort($responseTypes['reacji'], function($a, $b) use($responseTypes){
-      return count($responseTypes['reacji'][$a]) < count($responseTypes['reacji'][$b]);
+      return count($responseTypes['reacji'][$b]) <=> count($responseTypes['reacji'][$a]);
     });
 
     return [$responseTypes, $numResponses];

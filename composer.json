@@ -1,11 +1,12 @@
 {
   "require": {
-    "predis/predis": "~1.0",
-    "mf2/mf2": "~0.3",
-    "ezyang/htmlpurifier": "^4.7",
-    "guzzlehttp/guzzle": "~6.0",
-    "indieweb/mention-client": "~1.1",
-    "indielogin/client": "^1.0"
+    "php": "^8.4",
+    "ezyang/htmlpurifier": "^4.19",
+    "guzzlehttp/guzzle": "^8.0",
+    "indielogin/client": "^1.0",
+    "indieweb/mention-client": "^1.2",
+    "mf2/mf2": "^0.5",
+    "predis/predis": "^3.0"
   },
   "autoload": {
     "psr-4": {
@@ -26,5 +27,11 @@
       "controllers/DeleteWebmention.php",
       "controllers/ImageProxy.php"
     ]
+  },
+  "config": {
+    "platform": {
+      "php": "8.4.0"
+    },
+    "sort-packages": true
   }
 }

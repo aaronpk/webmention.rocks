@@ -47,15 +47,15 @@ function is_logged_in() {
 }
 
 function domains_are_equal($a, $b) {
-  return parse_url($a, PHP_URL_HOST) == parse_url($b, PHP_URL_HOST);
+  return parse_url((string)$a, PHP_URL_HOST) == parse_url((string)$b, PHP_URL_HOST);
 }
 
 function is_subdomain_of($check, $against) {
-  $checkhost = parse_url($check, PHP_URL_HOST);
-  $againsthost = parse_url($against, PHP_URL_HOST);
+  $checkhost = parse_url((string)$check, PHP_URL_HOST);
+  $againsthost = parse_url((string)$against, PHP_URL_HOST);
 
   if($checkhost == $againsthost) return true;
-  return strpos($checkhost, '.'.$againsthost);
+  return strpos((string)$checkhost, '.'.$againsthost);
 }
 
 function display_url($url) {
@@ -64,6 +64,31 @@ function display_url($url) {
   # if the remaining string has no path components but has a trailing slash, remove the trailing slash
   $url = preg_replace('/^([^\/]+)\/$/', '$1', $url);
   return $url;
+}
+
+// Parse HTML into a DOMDocument, reading the text as UTF-8.
+//
+// DOMDocument::loadHTML() assumes ISO-8859-1 unless the document says
+// otherwise, so every non-ASCII character is turned into a numeric entity
+// first. Bytes that aren't valid in the detected encoding are dropped. This is
+// what mb_convert_encoding($html, 'HTML-ENTITIES', ...) did before PHP
+// deprecated it. The mf2 parser is given the document rather than the HTML
+// string, because its own conversion (as of mf2/mf2 0.5.1) turns characters
+// above U+FFFF, which includes most emoji, into the wrong characters.
+function html_to_dom($html) {
+  $doc = new DOMDocument();
+  libxml_use_internal_errors(true); # suppress parse errors and warnings
+  // loadHTML() refuses an empty string, e.g. the body of a 410 Gone response
+  if($html !== '' && $html !== null && $html !== false) {
+    $previous = mb_substitute_character();
+    mb_substitute_character('none');
+    $html = mb_convert_encoding($html, 'UTF-8', mb_detect_encoding($html) ?: 'UTF-8');
+    mb_substitute_character($previous);
+    $html = mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
+    @$doc->loadHTML($html, LIBXML_NOWARNING|LIBXML_NOERROR);
+  }
+  libxml_clear_errors();
+  return $doc;
 }
 
 function isPublicAddress($ip) {

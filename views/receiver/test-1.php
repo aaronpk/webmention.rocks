@@ -58,10 +58,10 @@ function show_results(data) {
 }
 
 $(function(){
-  <? if(!$last_result): ?>
+  <?php if(!$last_result): ?>
     start_test();
-  <? else: ?>
+  <?php else: ?>
     load_results();
-  <? endif; ?>
+  <?php endif; ?>
 });
 </script>

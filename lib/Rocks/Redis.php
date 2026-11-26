@@ -160,7 +160,7 @@ class Redis {
 
     if($onlyCached == false) {
       $filename = self::filenameForResponse($id);
-      if(file_exists($filename))
+      if($filename && file_exists($filename))
         return new Response(file_get_contents($filename), $id);
     }
 

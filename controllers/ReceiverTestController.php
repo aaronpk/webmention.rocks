@@ -44,7 +44,7 @@ class ReceiverTestController extends Controller {
     }
 
     // Store the URL and generate a hash for it
-    $code = Rocks\Redis::generateCodeForTarget($params['url'], $num, $_SESSION['me']);
+    $code = Rocks\Redis::generateCodeForTarget($params['url'], $num, $me);
 
     return $response->withHeader('Location', '/receive/'.$num.'/'.$code);
   }

@@ -13,6 +13,14 @@
 # Set APP_ROOT to test another checkout (e.g. a worktree of an older commit)
 # with this harness. The run empties redis database 7 and the checkout's
 # data/response and data/source directories.
+#
+# To test through nginx and php-fpm instead of the built-in server, set
+# APP_SERVER to the address of a server for APP_ROOT (e.g. 127.0.0.1:18183)
+# whose config.php is a copy of config.test.php. SESSION_DIR and
+# APP_ERROR_LOG say where that server keeps its sessions and PHP error log,
+# and SESSION_USER is the user php-fpm runs as (the harness creates a session
+# file as that user with sudo, because PHP only reads its own). <php-binary>
+# is then only used for the command line scripts.
 set -u
 PHP=${1:?usage: tests/run.sh <php-binary> <out-dir> [-d ini=value ...]}
 OUT=${2:?usage: tests/run.sh <php-binary> <out-dir> [-d ini=value ...]}
@@ -44,7 +52,11 @@ foreign=$("${REDIS[@]}" --scan | grep -cv "^$B/")
 [ "$foreign" = "0" ] || die "redis database 7 has $foreign keys that are not from this harness; refusing to empty it"
 
 rm -rf "$OUT"
+SESSIONS=${SESSION_DIR:-$OUT/sessions}
+ERRLOG=${APP_ERROR_LOG:-$OUT/php-errors.log}
 mkdir -p "$OUT/sessions" "$OUT/responses" "$OUT/state"
+[ -d "$SESSIONS" ] || die "no such session directory: $SESSIONS"
+rm -f "$ERRLOG"
 touch "$OUT/.wmrocks-harness-out"
 for d in response source; do
   rm -rf "$APP/data/$d"; mkdir -p "$APP/data/$d"; touch "$APP/data/$d/.harness"
@@ -65,8 +77,14 @@ $FIXTURE_PHP -S 127.0.0.1:18180 "$ROOT/tests/fixtures/server.php" > "$OUT/fixtur
 # the harness connects there (curl --connect-to). The built-in server handles
 # one request at a time, and while the app handles a webmention it posts to
 # its own base URL at /streaming/pub; a second server on 18181 takes those.
-CURL=(curl -s --connect-to 127.0.0.1:18181:127.0.0.1:18182)
-ENV=test APP_ROOT="$APP" $PHP "${PHPFLAGS[@]}" -S 127.0.0.1:18182 -t "$APP/public" "$ROOT/tests/router.php" > "$OUT/server.log" 2>&1 & pids+=($!)
+CURL=(curl -s --connect-to 127.0.0.1:18181:${APP_SERVER:-127.0.0.1:18182})
+if [ -z "${APP_SERVER:-}" ]; then
+  ENV=test APP_ROOT="$APP" $PHP "${PHPFLAGS[@]}" -S 127.0.0.1:18182 -t "$APP/public" "$ROOT/tests/router.php" > "$OUT/server.log" 2>&1 & pids+=($!)
+  # If something else has the port, the requests below would silently test
+  # that instead
+  sleep 0.3
+  kill -0 "${pids[-1]}" 2>/dev/null || die "the app server did not start: $(tail -1 "$OUT/server.log")"
+fi
 $FIXTURE_PHP -S 127.0.0.1:18181 "$ROOT/tests/router.php" > "$OUT/stream-server.log" 2>&1 & pids+=($!)
 for url in $F/ $B/assets/style.css; do
   for i in $(seq 50); do "${CURL[@]}" -o /dev/null "$url" && break; sleep 0.1; done
@@ -349,7 +367,7 @@ grep -q "passed the test" $R/del3-step2-empty-410.txt; check "delete 1: passes w
 grep -q '👍' $R/wm-test1-reacji.effects.txt; check "emoji in a response survive" $?
 
 # --- Receiver tests (need a login) ---------------------------------------------------
-$PHP "$ROOT/tests/seed-session.php" "$OUT/sessions" $SESSION "$F/me.html"
+${SESSION_USER:+sudo -n -u "$SESSION_USER"} $PHP "$ROOT/tests/seed-session.php" "$SESSIONS" $SESSION "$F/me.html"
 C=(-b "PHPSESSID=$SESSION")
 record recv-page-logged-in "${C[@]}" $B/receive/1
 record recv2-page-logged-in "${C[@]}" $B/receive/2
@@ -463,7 +481,7 @@ done > $R/redis-keys.txt
 
 # --- Summaries --------------------------------------------------------------------------
 # PHP error log without timestamps and paths, counted by message
-sed -E 's/^\[[^]]*\] //; s#'"$APP"'/##g; s#'"$ROOT"'/##g' "$OUT/php-errors.log" 2>/dev/null | sort | uniq -c | sort -rn > "$OUT/php-errors-summary.txt"
+sed -E 's/^\[[^]]*\] //; s#'"$APP"'/##g; s#'"$ROOT"'/##g' "$ERRLOG" 2>/dev/null | sort | uniq -c | sort -rn > "$OUT/php-errors-summary.txt"
 fatals=$(grep -ciE 'fatal|uncaught' "$OUT/php-errors-summary.txt")
 echo "$(basename "$OUT"): $pass checks passed, $fail failed; $(ls $R/*.txt | grep -vc effects) responses; php error log: $(wc -l < "$OUT/php-errors-summary.txt") distinct messages, $fatals fatal"
 [ "$fail" = "0" ]

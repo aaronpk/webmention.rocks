@@ -1,6 +1,6 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 
 class AuthController extends Controller {
 
@@ -10,7 +10,7 @@ class AuthController extends Controller {
     IndieLogin\Client::$redirectURL = Config::$base.'auth/callback';
   }
 
-  public function start(ServerRequestInterface $request, ResponseInterface $response) {
+  public function start(Request $request, Response $response) {
     $params = $request->getQueryParams();
     session_setup(true);
 
@@ -33,7 +33,7 @@ class AuthController extends Controller {
     return $response->withHeader('Location', $authorizationURL)->withStatus(302);
   }
 
-  public function callback(ServerRequestInterface $request, ResponseInterface $response) {
+  public function callback(Request $request, Response $response) {
     $params = $request->getQueryParams();
     session_setup(true);
 
@@ -62,7 +62,7 @@ class AuthController extends Controller {
     }
   }
 
-  public function signout(ServerRequestInterface $request, ResponseInterface $response) {
+  public function signout(Request $request, Response $response) {
     session_setup(true);
     unset($_SESSION['me']);
     $_SESSION = [];

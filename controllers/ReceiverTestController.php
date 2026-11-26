@@ -1,11 +1,11 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\ReceiverTestData;
 
 class ReceiverTestController extends Controller {
 
-  public function view(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function view(Request $request, Response $response, $args) {
     session_setup();
 
     $num = $args['test'];
@@ -25,7 +25,7 @@ class ReceiverTestController extends Controller {
     return $response;
   }
 
-  public function start(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function start(Request $request, Response $response, $args) {
     session_setup();
     $params = $request->getQueryParams();
 
@@ -48,7 +48,7 @@ class ReceiverTestController extends Controller {
     return $response->withHeader('Location', '/receive/'.$num.'/'.$code);
   }
 
-  public function process(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function process(Request $request, Response $response, $args) {
     session_setup();
     $params = $request->getQueryParams();
 
@@ -103,7 +103,7 @@ class ReceiverTestController extends Controller {
     return $response;
   }
 
-  public function discover(ServerRequestInterface $request, ResponseInterface $response) {
+  public function discover(Request $request, Response $response) {
     session_setup();
 
     $post = $request->getParsedBody();
@@ -127,7 +127,7 @@ class ReceiverTestController extends Controller {
     return $response->withHeader('Content-type', 'application/json');
   }
 
-  public function send_webmention(ServerRequestInterface $request, ResponseInterface $response) {
+  public function send_webmention(Request $request, Response $response) {
     # TODO: require login
 
     $post = $request->getParsedBody();

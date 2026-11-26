@@ -1,12 +1,12 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\UpdateTestData;
 use Rocks\HTTP;
 
 class UpdateWebmention extends Webmention {
 
-  public function handle(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function handle(Request $request, Response $response, array $args) {
     if(!array_key_exists('test', $args) || !array_key_exists('step', $args)) {
       $response->getBody()->write('Bad Request');
       return $response->withHeader('Content-Type', 'text/plain')->withStatus(400);
@@ -21,7 +21,7 @@ class UpdateWebmention extends Webmention {
     return $response->withHeader('Content-Type', 'text/plain')->withStatus(400);
   }
 
-  private function _basic_verification(ServerRequestInterface $request, ResponseInterface $response, $num) {
+  private function _basic_verification(Request $request, Response $response, $num) {
 
     $response = $this->_validateOneTimeEndpoint($request, $response);
     if($response->getStatusCode() == 400)
@@ -89,7 +89,7 @@ class UpdateWebmention extends Webmention {
   // TODO:
   // if the test has passed for the source URL, do not let it start a new test
 
-  private function test_1_step_1(ServerRequestInterface $request, ResponseInterface $response) {
+  private function test_1_step_1(Request $request, Response $response) {
 
     $info = $this->_basic_verification($request, $response, 1);
     if(!is_array($info)) {
@@ -178,7 +178,7 @@ class UpdateWebmention extends Webmention {
     }
   }
 
-  private function test_1_step_2(ServerRequestInterface $request, ResponseInterface $response) {
+  private function test_1_step_2(Request $request, Response $response) {
     $info = $this->_basic_verification($request, $response, 1);
     if(!is_array($info)) {
       return $info;
@@ -258,7 +258,7 @@ class UpdateWebmention extends Webmention {
 
   */
 
-  private function test_2_step_1(ServerRequestInterface $request, ResponseInterface $response) {
+  private function test_2_step_1(Request $request, Response $response) {
     $info = $this->_basic_verification($request, $response, 2);
     if(!is_array($info)) {
       return $info;
@@ -350,7 +350,7 @@ class UpdateWebmention extends Webmention {
 
   }
 
-  private function test_2_step_2(ServerRequestInterface $request, ResponseInterface $response) {
+  private function test_2_step_2(Request $request, Response $response) {
     $info = $this->_basic_verification($request, $response, 2);
     if(!is_array($info)) {
       return $info;
@@ -436,7 +436,7 @@ class UpdateWebmention extends Webmention {
     
   }
 
-  public function get(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function get(Request $request, Response $response, array $args) {
     $num = $args['test'];
 
     if(!UpdateTestData::exists($num)) {

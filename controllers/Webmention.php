@@ -1,11 +1,11 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\HTTP;
 
 class Webmention {
 
-  protected function _error(ServerRequestInterface $request, ResponseInterface $response, $error, $description=false, $code=400) {
+  protected function _error(Request $request, Response $response, $error, $description=false, $code=400) {
     $post = $request->getParsedBody();
     if(@$post['via'] == 'browser') {
       $response->getBody()->write(view('webmention-error', [
@@ -23,7 +23,7 @@ class Webmention {
     }
   }
 
-  protected function _validateOneTimeEndpoint(ServerRequestInterface $request, ResponseInterface $response) {
+  protected function _validateOneTimeEndpoint(Request $request, Response $response) {
 
     if(!Config::$oneTimeEndpoints)
       return $response;
@@ -55,7 +55,7 @@ class Webmention {
     return $response;
   }
 
-  protected function _validateSourceURL(ServerRequestInterface $request, ResponseInterface $response, $sourceURL) {
+  protected function _validateSourceURL(Request $request, Response $response, $sourceURL) {
     if(!$sourceURL) {
       return $this->_error($request, $response, 
         'missing_source', 
@@ -112,7 +112,7 @@ class Webmention {
     return $response;
   }
 
-  protected function _validateTargetURL(ServerRequestInterface $request, ResponseInterface $response, $targetURL, $type, $num) {
+  protected function _validateTargetURL(Request $request, Response $response, $targetURL, $type, $num) {
     if(!$targetURL) {
       return $this->_error($request, $response, 
         'missing_target', 

@@ -1,12 +1,12 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\DiscoveryTestData;
 use Rocks\HTTP;
 
 class DiscoveryWebmention extends Webmention {
 
-  public function get(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function get(Request $request, Response $response, array $args) {
     session_setup();
 
     $num = $args['num'];
@@ -23,14 +23,14 @@ class DiscoveryWebmention extends Webmention {
     return $response;
   }
 
-  private function _test_num(ServerRequestInterface $request, array $args) {
+  private function _test_num(Request $request, array $args) {
     if(preg_match('/^\/test\/(\d+)$/', $request->getUri()->getPath(), $match))
       return $match[1];
     else
       return $args['num'];
   }
 
-  private function _test_exists(ResponseInterface $response, $num) {
+  private function _test_exists(Response $response, $num) {
     if(!DiscoveryTestData::exists($num)) {
       $response->getBody()->write('Test not found!');
       return $response->withHeader('Content-Type', 'text/plain')->withStatus(404);
@@ -39,7 +39,7 @@ class DiscoveryWebmention extends Webmention {
     }
   }
 
-  public function handle_error(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function handle_error(Request $request, Response $response, array $args) {
     $num = $this->_test_num($request, $args);
 
     if(($r=$this->_test_exists($response, $num)) !== true) {
@@ -68,7 +68,7 @@ class DiscoveryWebmention extends Webmention {
       array_key_exists('error_description', $testData) ? $testData['error_description'] : 'There was an error.');
   }
 
-  public function test23(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function test23(Request $request, Response $response, array $args) {
     $num = 23;
     $key = $args['key'];
 
@@ -82,12 +82,12 @@ class DiscoveryWebmention extends Webmention {
     }
   }
 
-  public function test23_get(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function test23_get(Request $request, Response $response, array $args) {
     $response->getBody()->write('This is the correct endpoint.'."\n");
     return $response->withStatus(200);
   }
 
-  public function handle(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function handle(Request $request, Response $response, array $args) {
     $num = $this->_test_num($request, $args);
 
     // The path might be /test/15/webmention/error which sets mode=error
@@ -171,12 +171,8 @@ class DiscoveryWebmention extends Webmention {
           } else {
             $body .= "The source URL returned HTTP 200, and we have previously seen this source URL, so the response has been deleted.";
           }
-          // This is the worst hack ever. Why can't I just replace the response body??
-          $stream = new Zend\Diactoros\Stream('php://temp', 'wb+');
-          $stream->write($body);
-          $stream->rewind();
-
-          return $response->withBody($stream)->withStatus(200);
+          // Replace the error message that _verifySourceLinksToTarget wrote
+          return $response->withBody(new Rocks\Web\Body($body))->withStatus(200);
         } else {
           return $response;
         }

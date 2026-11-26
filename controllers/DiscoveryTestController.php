@@ -1,12 +1,12 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\DiscoveryTestData;
 use Rocks\Redis;
 
 class DiscoveryTestController extends Controller {
 
-  public function view(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function view(Request $request, Response $response, $args) {
     session_setup();
     $params = $request->getQueryParams();
 
@@ -40,7 +40,7 @@ class DiscoveryTestController extends Controller {
     return $response;
   }
 
-  public function redirect23(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function redirect23(Request $request, Response $response, $args) {
     $key = $args['key'];
 
     // if(Redis::useOneTimeKey($key)) {
@@ -51,7 +51,7 @@ class DiscoveryTestController extends Controller {
     // }
   }
 
-  public function page23(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function page23(Request $request, Response $response, $args) {
     session_setup();
 
     $key = $args['key'];

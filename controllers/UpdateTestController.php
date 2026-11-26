@@ -1,11 +1,11 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\UpdateTestData;
 
 class UpdateTestController extends Controller {
 
-  public function view(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function view(Request $request, Response $response, $args) {
     session_setup();
 
     $num = $args['test'];
@@ -43,7 +43,7 @@ class UpdateTestController extends Controller {
     return $response;
   }
 
-  public function step(ServerRequestInterface $request, ResponseInterface $response, $args) {
+  public function step(Request $request, Response $response, $args) {
     session_setup();
 
     $num = $args['test'];

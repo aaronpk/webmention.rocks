@@ -2,19 +2,7 @@
 chdir('..');
 include('vendor/autoload.php');
 
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-
-$container = new League\Container\Container;
-$container->share('response', Zend\Diactoros\Response::class);
-$container->share('request', function () {
-  return Zend\Diactoros\ServerRequestFactory::fromGlobals(
-    $_SERVER, $_GET, $_POST, $_COOKIE, $_FILES
-  );
-});
-$container->share('emitter', Zend\Diactoros\Response\SapiEmitter::class);
-
-$route = new League\Route\RouteCollection($container);
+$route = new Rocks\Router();
 
 $route->map('GET', '/', 'Controller::index');
 
@@ -57,19 +45,19 @@ $route->map('GET', '/receive/{test}/{code}', 'ReceiverTestController::process');
 
 $route->map('GET', '/image', 'ImageProxy::image');
 
-$templates = new League\Plates\Engine(dirname(__FILE__).'/../views');
+$templates = new Rocks\View(dirname(__FILE__).'/../views');
+
+$response = new Rocks\Web\Response();
 
 try {
-  $response = $route->dispatch($container->get('request'), $container->get('response'));
-  $response = $response->withHeader('Access-Control-Allow-Origin', '*')
-    ->withHeader('Access-Control-Allow-Methods', 'GET, POST');
-  $container->get('emitter')->emit($response);
-} catch(League\Route\Http\Exception\NotFoundException $e) {
-  $response = $container->get('response');
+  $route->dispatch(Rocks\Web\Request::fromGlobals(), $response)
+    ->withHeader('Access-Control-Allow-Origin', '*')
+    ->withHeader('Access-Control-Allow-Methods', 'GET, POST')
+    ->emit();
+} catch(Rocks\RouteNotFound $e) {
   $response->getBody()->write("Not Found\n");
-  $container->get('emitter')->emit($response->withStatus(404));
-} catch(League\Route\Http\Exception\MethodNotAllowedException $e) {
-  $response = $container->get('response');
+  $response->withStatus(404)->emit();
+} catch(Rocks\MethodNotAllowed $e) {
   $response->getBody()->write("Method not allowed\n");
-  $container->get('emitter')->emit($response->withStatus(405));
+  $response->withStatus(405)->emit();
 }

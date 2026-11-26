@@ -442,7 +442,7 @@ done
   [ "$ttl" -gt 0 ] && ttl=$(( (ttl + 599) / 600 * 600 ))
   echo "$k $("${REDIS[@]}" type "$k") $ttl"
 done > $R/redis-keys.txt
-ls "$APP/data/response" "$APP/data/source" > $R/data-files.txt
+(cd "$APP/data" && ls response source) > $R/data-files.txt
 
 # --- Summaries --------------------------------------------------------------------------
 # PHP error log without timestamps and paths, counted by message

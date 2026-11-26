@@ -22,7 +22,9 @@ MASKS=(
   -e 's/("date": ")[^"]+/\1TIME/g'
   -e 's/("date":")[^"]+/\1TIME/g'
   -e 's/(\\"Date\\": \\"|"Date":")[^"\\]+/\1TIME/g'
+  # When a receiver test was started: the time the harness ran
   -e 's/(<time class="dt-published" datetime=")[^"]+(">\s*)$/\1TIME\2/'
+  -e 's/^(\s*)[A-Z][a-z]+day [A-Z][a-z]+ [0-9]+, 20[0-9]{2} [0-9]+:[0-9]+[ap]m -0[78]:00/\1TIME/'
 )
 for side in A B; do
   cp -r "${!side}/responses" "$TMP/$side"

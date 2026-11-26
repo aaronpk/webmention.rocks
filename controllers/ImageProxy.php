@@ -1,6 +1,6 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 
 class ImageProxy {
 
@@ -13,7 +13,7 @@ class ImageProxy {
     return '/image'.$path.'sig=' . $signature;
   }
 
-  public function image(ServerRequestInterface $request, ResponseInterface $response) {
+  public function image(Request $request, Response $response) {
     $params = $request->getQueryParams();
 
     if(!array_key_exists('url', $params) || !$params['url'])

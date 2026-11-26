@@ -1,12 +1,12 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\DeleteTestData;
 use Rocks\HTTP;
 
 class DeleteWebmention extends Webmention {
 
-  public function handle(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function handle(Request $request, Response $response, array $args) {
     if(!array_key_exists('test', $args)) {
       $response->getBody()->write('Bad Request');
       return $response->withHeader('Content-Type', 'text/plain')->withStatus(400);
@@ -21,7 +21,7 @@ class DeleteWebmention extends Webmention {
     return $response->withHeader('Content-Type', 'text/plain')->withStatus(400);
   }
 
-  public function test_1(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function test_1(Request $request, Response $response, array $args) {
     $num = $args['test'];
 
     $response = $this->_validateOneTimeEndpoint($request, $response);
@@ -112,7 +112,7 @@ class DeleteWebmention extends Webmention {
   }
 
 
-  public function get(ServerRequestInterface $request, ResponseInterface $response, array $args) {
+  public function get(Request $request, Response $response, array $args) {
     $num = $args['test'];
 
     if(!DeleteTestData::exists($num)) {

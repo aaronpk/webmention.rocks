@@ -1,6 +1,6 @@
 <?php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Rocks\Web\Response;
+use Rocks\Web\Request;
 use Rocks\DiscoveryTestData;
 use Rocks\UpdateTestData;
 use Rocks\DeleteTestData;
@@ -8,7 +8,7 @@ use Rocks\ReceiverTestData;
 
 class Controller {
 
-  public function index(ServerRequestInterface $request, ResponseInterface $response) {
+  public function index(Request $request, Response $response) {
     session_setup();
 
     $response->getBody()->write(view('index', [
@@ -22,7 +22,7 @@ class Controller {
     return $response;
   }
 
-  public function discovery(ServerRequestInterface $request, ResponseInterface $response) {
+  public function discovery(Request $request, Response $response) {
     session_setup();
 
     $ids = Rocks\Redis::getAllResponses();
